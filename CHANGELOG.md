@@ -7,6 +7,13 @@ All notable changes to this package.
 > NuGet drift backlog (Wave 2b), where a *missing* changelog on a sibling package was the
 > thing that blocked an upgrade for a full session.
 
+## [1.15.0] - 2026-12-25
+
+### Added
+- `KeycloakUserManagementService.SendSetPasswordEmailAsync(userId)`: Keycloak admin `PUT users/{id}/execute-actions-email`
+  with `UPDATE_PASSWORD`, so an invited user sets their own password. Implements the new `IUserManagementService` member
+  (Identity.Abstractions 1.9.0, was 1.7.1).
+
 ## [1.14.0] - 2026-11-24
 
 ### Changed

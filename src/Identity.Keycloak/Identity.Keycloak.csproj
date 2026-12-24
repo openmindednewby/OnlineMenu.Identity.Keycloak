@@ -13,7 +13,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Identity.Abstractions" Version="1.7.1" />
+    <PackageReference Include="Identity.Abstractions" Version="1.9.0" />
     <!-- GetRealm() + IsSuperUser() / OnlineMenuRoles for the cross-realm wall
          + superuser handlers (Identity.Keycloak.Authorization). -->
     <PackageReference Include="Security.Claims" Version="1.6.0" />

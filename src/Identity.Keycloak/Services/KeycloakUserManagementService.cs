@@ -15,6 +15,8 @@ namespace Identity.Keycloak.Services;
 /// </summary>
 public class KeycloakUserManagementService : IUserManagementService
 {
+    private const string UpdatePasswordAction = "UPDATE_PASSWORD";
+
     private readonly HttpClient _httpClient;
     private readonly KeycloakOptions _options;
     private readonly KeycloakAdminOptions _adminOptions;
@@ -37,7 +39,6 @@ public class KeycloakUserManagementService : IUserManagementService
         _logger.LogInformation("Getting admin token from Keycloak. Endpoint: {Endpoint}, ClientId: {ClientId}",
             _options.TokenEndpoint, _adminOptions.AdminClientId);
 
-        // Get admin token using client credentials
         var tokenRequest = new Dictionary<string, string>
         {
             ["grant_type"] = "client_credentials",
@@ -130,7 +131,6 @@ public class KeycloakUserManagementService : IUserManagementService
             var token = await GetAdminTokenAsync(cancellationToken);
             _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-            // Build attributes dictionary conditionally
             var attributes = new Dictionary<string, string[]>();
 
             if (!string.IsNullOrWhiteSpace(request.PhoneNumber))
@@ -173,11 +173,9 @@ public class KeycloakUserManagementService : IUserManagementService
                 throw new HttpRequestException($"Failed to create user in Keycloak. Status: {response.StatusCode}, Error: {errorContent}");
             }
 
-            // Get created user ID from Location header
             var location = response.Headers.Location?.ToString();
             var userId = location?.Split('/').Last() ?? throw new Exception("Failed to get user ID");
 
-            // Assign roles if specified
             if (request.Roles.Any())
             {
                 await AssignRolesAsync(userId, request.Roles, cancellationToken);
@@ -262,13 +260,11 @@ public class KeycloakUserManagementService : IUserManagementService
             var token = await GetAdminTokenAsync(cancellationToken);
             _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-            // Get available realm roles
             var rolesUrl = GetAdminApiUrl("roles");
             var rolesResponse = await _httpClient.GetAsync(rolesUrl, cancellationToken);
             rolesResponse.EnsureSuccessStatusCode();
             var availableRoles = await rolesResponse.Content.ReadFromJsonAsync<List<KeycloakRole>>(cancellationToken);
 
-            // Filter to requested roles
             var rolesToAssign = availableRoles?.Where(r => roles.Contains(r.Name)).ToList() ?? new List<KeycloakRole>();
 
             if (!rolesToAssign.Any()) return true;
@@ -291,12 +287,10 @@ public class KeycloakUserManagementService : IUserManagementService
             var token = await GetAdminTokenAsync(cancellationToken);
             _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-            // Get user's current roles
             var url = GetAdminApiUrl($"users/{userId}/role-mappings/realm");
             var rolesResponse = await _httpClient.GetAsync(url, cancellationToken);
             var currentRoles = await rolesResponse.Content.ReadFromJsonAsync<List<KeycloakRole>>(cancellationToken);
 
-            // Filter to roles we want to remove
             var rolesToRemove = currentRoles?.Where(r => roles.Contains(r.Name)).ToList() ?? new List<KeycloakRole>();
 
             if (!rolesToRemove.Any()) return true;
@@ -381,7 +375,6 @@ public class KeycloakUserManagementService : IUserManagementService
     {
         try
         {
-            // Verify session belongs to this user before revoking
             var sessions = await GetUserSessionsAsync(userId, cancellationToken);
             if (!sessions.Any(s => s.Id == sessionId))
             {
@@ -403,19 +396,21 @@ public class KeycloakUserManagementService : IUserManagementService
         }
     }
 
-    // Internal Keycloak models
-    private class KeycloakRole
+    public async Task<bool> SendSetPasswordEmailAsync(string userId, CancellationToken cancellationToken = default)
     {
-        public string Id { get; set; } = string.Empty;
-        public string Name { get; set; } = string.Empty;
-    }
+        try
+        {
+            var token = await GetAdminTokenAsync(cancellationToken);
+            _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-    private class KeycloakSession
-    {
-        public string Id { get; set; } = string.Empty;
-        public string? IpAddress { get; set; }
-        public long Start { get; set; }
-        public long LastAccess { get; set; }
-        public Dictionary<string, string>? Clients { get; set; }
+            var url = GetAdminApiUrl($"users/{Uri.EscapeDataString(userId)}/execute-actions-email");
+            var response = await _httpClient.PutAsJsonAsync(url, new[] { UpdatePasswordAction }, cancellationToken);
+            return response.IsSuccessStatusCode;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to send set-password email to user {UserId}", userId);
+            return false;
+        }
     }
 }
