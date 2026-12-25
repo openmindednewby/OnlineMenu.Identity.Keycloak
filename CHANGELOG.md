@@ -7,6 +7,12 @@ All notable changes to this package.
 > NuGet drift backlog (Wave 2b), where a *missing* changelog on a sibling package was the
 > thing that blocked an upgrade for a full session.
 
+## [1.16.0] - 2026-12-25
+
+### Added
+- `UserListItem.RequiredActions` filled from the Keycloak user `requiredActions` (empty when absent) on `GetUsersAsync` and
+  `GetUserByIdAsync`, so a consumer sees `UPDATE_PASSWORD` pending until an invited user sets a password (Identity.Abstractions 1.10.0).
+
 ## [1.15.0] - 2026-12-25
 
 ### Added

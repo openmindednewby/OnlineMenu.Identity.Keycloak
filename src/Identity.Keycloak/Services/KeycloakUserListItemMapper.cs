@@ -17,7 +17,8 @@ internal static class KeycloakUserListItemMapper
             : null,
         PhoneNumber = FirstAttribute(user, "phoneNumber"),
         Roles = roles,
-        TenantId = FirstAttribute(user, "tenantId")
+        TenantId = FirstAttribute(user, "tenantId"),
+        RequiredActions = user.RequiredActions ?? new List<string>()
     };
 
     private static string? FirstAttribute(KeycloakUser user, string name) =>

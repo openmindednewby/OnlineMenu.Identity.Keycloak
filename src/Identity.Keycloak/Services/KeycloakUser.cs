@@ -10,4 +10,5 @@ internal sealed class KeycloakUser
     public bool Enabled { get; set; }
     public long? CreatedTimestamp { get; set; }
     public Dictionary<string, string[]>? Attributes { get; set; }
+    public List<string>? RequiredActions { get; set; }
 }

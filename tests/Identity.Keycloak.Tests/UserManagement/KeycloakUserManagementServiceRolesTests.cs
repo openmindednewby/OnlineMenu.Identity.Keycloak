@@ -46,6 +46,38 @@ public sealed class KeycloakUserManagementServiceRolesTests
     }
 
     [Fact]
+    public async Task GetUsersAsync_WithPendingRequiredActions_ReturnsEachUsersRequiredActions()
+    {
+        var responses = new Dictionary<string, (HttpStatusCode, string)>
+        {
+            [$"{AdminBase}/users"] = (HttpStatusCode.OK, """[{"id":"u-1","username":"alice","enabled":true,"requiredActions":["UPDATE_PASSWORD","VERIFY_EMAIL"]},{"id":"u-2","username":"bob","enabled":true,"requiredActions":[]}]"""),
+            [$"{AdminBase}/users/u-1/role-mappings/realm"] = (HttpStatusCode.OK, "[]"),
+            [$"{AdminBase}/users/u-2/role-mappings/realm"] = (HttpStatusCode.OK, "[]"),
+        };
+        var service = CreateService(responses);
+
+        var users = await service.GetUsersAsync();
+
+        Assert.Equal(["UPDATE_PASSWORD", "VERIFY_EMAIL"], users.Single(u => u.Id == "u-1").RequiredActions);
+        Assert.Empty(users.Single(u => u.Id == "u-2").RequiredActions);
+    }
+
+    [Fact]
+    public async Task GetUserByIdAsync_WithoutRequiredActionsField_ReturnsEmptyRequiredActions()
+    {
+        var responses = new Dictionary<string, (HttpStatusCode, string)>
+        {
+            [$"{AdminBase}/users/u-1"] = (HttpStatusCode.OK, """{"id":"u-1","username":"alice","enabled":true}"""),
+            [$"{AdminBase}/users/u-1/role-mappings/realm"] = (HttpStatusCode.OK, "[]"),
+        };
+        var service = CreateService(responses);
+
+        var user = await service.GetUserByIdAsync("u-1");
+
+        Assert.Empty(user!.RequiredActions);
+    }
+
+    [Fact]
     public async Task GetUsersAsync_WhenRoleMappingsGetFails_ThrowsKeycloakRoleLookupException()
     {
         var responses = new Dictionary<string, (HttpStatusCode, string)>
